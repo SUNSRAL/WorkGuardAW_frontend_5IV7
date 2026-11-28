@@ -459,25 +459,22 @@
     border-radius: 6px;
     border: 1px solid #E2E8F0;
 }
-
 /* DISTRIBUCIÓN HORIZONTAL PASO 2 */
 .layoutPasoDos {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
     align-items: start;
+    width: 100%;
 }
 
-.columnaFormularioPasoDos {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
+.columnaFormularioPasoDos,
 .columnaMapaPasoDos {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 /* CAJA MAPA MODERNO */
@@ -486,15 +483,23 @@
     border-radius: 6px;
     background: #FFFFFF;
     overflow: hidden;
+    width: 100%;
+    min-width: 0;
 }
 
 .cabeceraMapaModerno {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     padding: 10px 14px;
     background: #1B263B;
     color: #ffffff;
+}
+
+.cabeceraMapaModerno > div {
+    min-width: 0;
+    flex: 1;
 }
 
 .cabeceraMapaModerno strong {
@@ -528,6 +533,7 @@
     gap: 6px;
     background: #F8FAFC;
     border-top: 1.5px solid #1B263B;
+    min-width: 0;
 }
 
 .infoItemMapa span {
@@ -541,6 +547,9 @@
 .infoItemMapa strong {
     font-size: 12px;
     color: #1B263B;
+    display: block;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .pieMapaModerno {
@@ -550,12 +559,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
 }
 
 .pieMapaModerno small {
     color: #CBD5E1;
     font-size: 11px;
-    max-width: 65%;
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -567,6 +578,7 @@
     color: #D97706;
     text-decoration: none;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .linkMapaGoogle:hover {

@@ -38,9 +38,37 @@ export default function RegistroConsultor() {
     return () => clearTimeout(timer);
   }, []);
 
-  const manejarRegistro = async (e) => {
+    const manejarRegistro = async (e) => {
     e.preventDefault();
     setMensaje({ texto: "", tipo: "" });
+
+    const usuarioLimpio = usuario.trim();
+    const nombreLimpio = nombre.trim();
+    const correoLimpio = correo.trim();
+
+    if (!/^[a-zA-Z0-9._-]{4,30}$/.test(usuarioLimpio)) {
+      setMensaje({
+        texto: "El usuario debe tener entre 4 y 30 caracteres (solo letras, números, punto, guion o guion bajo).",
+        tipo: "error",
+      });
+      return;
+    }
+
+    if (nombreLimpio.length < 3 || nombreLimpio.length > 100) {
+      setMensaje({
+        texto: "Ingresa un nombre completo válido (entre 3 y 100 caracteres).",
+        tipo: "error",
+      });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      setMensaje({
+        texto: "Ingresa un correo electrónico válido.",
+        tipo: "error",
+      });
+      return;
+    }
 
     if (contrasena !== confirContrasena) {
       setMensaje({
@@ -50,9 +78,9 @@ export default function RegistroConsultor() {
       return;
     }
 
-    if (contrasena.length < 6) {
+    if (contrasena.length < 6 || contrasena.length > 64) {
       setMensaje({
-        texto: "La contraseña debe tener al menos 6 caracteres.",
+        texto: "La contraseña debe tener entre 6 y 64 caracteres.",
         tipo: "error",
       });
       return;
@@ -60,10 +88,15 @@ export default function RegistroConsultor() {
 
     setCargando(true);
 
-        try {
+    try {
       await apiFetch("/api/usuarios/consultores", {
         method: "POST",
-        body: { usuario, nombre, correo, contrasena },
+        body: {
+          usuario: usuarioLimpio,
+          nombre_completo: nombreLimpio,
+          correo_electronico: correoLimpio,
+          contrasena,
+        },
       });
 
       setMensaje({

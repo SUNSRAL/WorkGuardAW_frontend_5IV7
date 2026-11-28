@@ -395,3 +395,13 @@
     align-items: flex-start;
   }
 }
+
+.alertaRedSat {
+  background-color: #FEF3C7;
+  border: 1.5px solid #D97706;
+  color: #92400E;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
