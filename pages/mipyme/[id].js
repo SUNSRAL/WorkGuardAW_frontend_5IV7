@@ -4,7 +4,6 @@ import { apiFetch } from "../../utils/api.js";
 import {
   ArrowLeft,
   ShieldCheck,
-  CheckCircle2,
   Briefcase,
   FileText,
   MapPin,
@@ -23,9 +22,10 @@ import styles from "../../styles/TarjetaDetalla.module.css";
 
 export default function TarjetaDetallada() {
   const router = useRouter();
-  const { id } = router.query;
+  const { id, from_reporte } = router.query;
 
   const [empresa, setEmpresa] = useState(null);
+  const [esConsultor, setEsConsultor] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
@@ -42,12 +42,21 @@ export default function TarjetaDetallada() {
 
     async function cargarTodo() {
       try {
+        const sesion = await apiFetch("/api/auth/verificar").catch(() => null);
+        const rolUsuario = sesion?.usuario?.rol || "";
+        const soyConsultor = rolUsuario === "consultor";
+        setEsConsultor(soyConsultor);
+
         const [datosEmpresa, datosComentarios, estadoFav] = await Promise.all([
           apiFetch(`/api/mipymes/${id}`),
           apiFetch(`/api/comentarios/mipyme/${id}`).catch(() => []),
-          apiFetch(`/api/usuarios/consultores/favoritos/${id}`).catch(() => ({
-            guardado: false,
-          })),
+          soyConsultor
+            ? apiFetch(`/api/usuarios/consultores/favoritos/${id}`).catch(
+                () => ({
+                  guardado: false,
+                }),
+              )
+            : Promise.resolve({ guardado: false }),
         ]);
 
         setEmpresa(datosEmpresa);
@@ -106,7 +115,7 @@ export default function TarjetaDetallada() {
   };
 
   const toggleFavorito = async () => {
-    if (guardandoFav) return;
+    if (!esConsultor || guardandoFav) return;
     setGuardandoFav(true);
     try {
       const res = await apiFetch(`/api/usuarios/consultores/favoritos/${id}`, {
@@ -123,7 +132,7 @@ export default function TarjetaDetallada() {
   const publicarComentario = async (e) => {
     e.preventDefault();
     const texto = nuevoComentario.trim();
-    if (!texto || enviandoComentario) return;
+    if (!esConsultor || !texto || enviandoComentario) return;
 
     setEnviandoComentario(true);
     try {
@@ -164,6 +173,8 @@ export default function TarjetaDetallada() {
   };
 
   const toggleLike = async (idComentario) => {
+    if (!esConsultor) return;
+
     setComentarios((prev) =>
       prev.map((c) =>
         c.id === idComentario
@@ -222,17 +233,31 @@ export default function TarjetaDetallada() {
     empresa?.actividad?.pagina_web || empresa?.actividad?.[0]?.pagina_web || "";
 
   return (
-    <RutaProtegida rolPermitido="consultor">
+    <RutaProtegida rolPermitido={["consultor", "admin", "administrador"]}>
       <div className={styles.pageWrapper}>
         {/* ── NAVBAR ── */}
         <header className={styles.navbar}>
           <div className={styles.navLeft}>
             <button
               className={styles.btnRegresar}
-              onClick={() => router.back()}
+              onClick={() => {
+                if (esConsultor) {
+                  router.back();
+                } else if (from_reporte) {
+                  router.push(`/admin/reportes/${from_reporte}`);
+                } else {
+                  router.push("/admin");
+                }
+              }}
             >
-              <ArrowLeft size={16} /> Volver
+              <ArrowLeft size={16} />{" "}
+              {esConsultor
+                ? "Volver"
+                : from_reporte
+                  ? `Volver al Reporte #${from_reporte}`
+                  : "Panel Administrador"}
             </button>
+
             <div className={styles.brand}>
               <ShieldCheck size={20} color="#D4A359" />
               Work<span>Guard</span>
@@ -240,18 +265,29 @@ export default function TarjetaDetallada() {
           </div>
 
           <nav className={styles.navRight}>
-            <button
-              onClick={() => router.push("/consultor")}
-              className={styles.navItem}
-            >
-              Explorar
-            </button>
-            <button
-              onClick={() => router.push("/consultor/cuenta")}
-              className={styles.navItem}
-            >
-              Mi Cuenta
-            </button>
+            {esConsultor ? (
+              <>
+                <button
+                  onClick={() => router.push("/consultor")}
+                  className={styles.navItem}
+                >
+                  Explorar
+                </button>
+                <button
+                  onClick={() => router.push("/consultor/cuenta")}
+                  className={styles.navItem}
+                >
+                  Mi Cuenta
+                </button>
+              </>
+            ) : (
+              <span
+                className={styles.navItem}
+                style={{ cursor: "default", opacity: 0.85 }}
+              >
+                Vista de Revisión (Admin)
+              </span>
+            )}
           </nav>
         </header>
 
@@ -334,6 +370,7 @@ export default function TarjetaDetallada() {
                     )}
                     <h2>{empresa.nombre_comercial}</h2>
                   </div>
+
                   <div className={styles.badgesGroup}>
                     <span
                       className={`${styles.badge} ${styles.cajaVerificado}`}
@@ -347,33 +384,36 @@ export default function TarjetaDetallada() {
                       <Briefcase size={14} /> {giro}
                     </span>
                   </div>
-                  <div className={styles.accionesHeader}>
-                    <button
-                      className={`${styles.btnFavs} ${favorito ? styles.activeFav : ""}`}
-                      onClick={toggleFavorito}
-                      disabled={guardandoFav}
-                    >
-                      <Star size={15} fill={favorito ? "#D4A359" : "none"} />
-                      {favorito ? "Guardado" : "Guardar"}
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.btnReportar}
-                      onClick={() => {
-                        const idDestino = String(empresa?.id_mipyme || id);
-                        sessionStorage.setItem(
-                          "reporte_mipyme_autorizado",
-                          idDestino,
-                        );
-                        router.push({
-                          pathname: "/consultor/reportar",
-                          query: { id_mipyme: idDestino },
-                        });
-                      }}
-                    >
-                      <AlertTriangle size={15} /> Reportar
-                    </button>
-                  </div>
+
+                  {esConsultor && (
+                    <div className={styles.accionesHeader}>
+                      <button
+                        className={`${styles.btnFavs} ${favorito ? styles.activeFav : ""}`}
+                        onClick={toggleFavorito}
+                        disabled={guardandoFav}
+                      >
+                        <Star size={15} fill={favorito ? "#D4A359" : "none"} />
+                        {favorito ? "Guardado" : "Guardar"}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnReportar}
+                        onClick={() => {
+                          const idDestino = String(empresa?.id_mipyme || id);
+                          sessionStorage.setItem(
+                            "reporte_mipyme_autorizado",
+                            idDestino,
+                          );
+                          router.push({
+                            pathname: "/consultor/reportar",
+                            query: { id_mipyme: idDestino },
+                          });
+                        }}
+                      >
+                        <AlertTriangle size={15} /> Reportar
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className={styles.cartaCuerpo}>
@@ -455,32 +495,34 @@ export default function TarjetaDetallada() {
                   </div>
                 </div>
 
-                <form
-                  onSubmit={publicarComentario}
-                  className={styles.formComentario}
-                >
-                  <textarea
-                    placeholder="Comparte tu experiencia real sobre los procesos de selección de esta empresa..."
-                    value={nuevoComentario}
-                    onChange={(e) => setNuevoComentario(e.target.value)}
-                    disabled={enviandoComentario}
-                    rows={3}
-                  />
-                  <button
-                    type="submit"
-                    disabled={enviandoComentario || !nuevoComentario.trim()}
-                    className={styles.btnEnviar}
+                {esConsultor && (
+                  <form
+                    onSubmit={publicarComentario}
+                    className={styles.formComentario}
                   >
-                    <Send size={15} />{" "}
-                    {enviandoComentario ? "Enviando..." : "Publicar"}
-                  </button>
-                </form>
+                    <textarea
+                      placeholder="Comparte tu experiencia real sobre los procesos de selección de esta empresa..."
+                      value={nuevoComentario}
+                      onChange={(e) => setNuevoComentario(e.target.value)}
+                      disabled={enviandoComentario}
+                      rows={3}
+                    />
+                    <button
+                      type="submit"
+                      disabled={enviandoComentario || !nuevoComentario.trim()}
+                      className={styles.btnEnviar}
+                    >
+                      <Send size={15} />{" "}
+                      {enviandoComentario ? "Enviando..." : "Publicar"}
+                    </button>
+                  </form>
+                )}
 
                 <div className={styles.listaComentarios}>
                   {comentariosOrdenados.length === 0 ? (
                     <p className={styles.sinComentarios}>
-                      Aún no hay opiniones para esta empresa. ¡Sé el primero en
-                      comentar!
+                      Aún no hay opiniones para esta empresa.
+                      {esConsultor ? " ¡Sé el primero en comentar!" : ""}
                     </p>
                   ) : (
                     comentariosOrdenados.map((c) => (
@@ -500,13 +542,21 @@ export default function TarjetaDetallada() {
                         </div>
                         <p className={styles.textoComentario}>{c.texto}</p>
                         <div className={styles.comentarioActions}>
-                          <button
-                            type="button"
-                            className={`${styles.likeBtn} ${c.liked ? styles.activeLike : ""}`}
-                            onClick={() => toggleLike(c.id)}
-                          >
-                            <ThumbsUp size={13} /> Útil ({c.likes})
-                          </button>
+                          {esConsultor ? (
+                            <button
+                              type="button"
+                              className={`${styles.likeBtn} ${c.liked ? styles.activeLike : ""}`}
+                              onClick={() => toggleLike(c.id)}
+                            >
+                              <ThumbsUp size={13} /> Útil ({c.likes})
+                            </button>
+                          ) : (
+                            <span
+                              style={{ fontSize: "0.78rem", color: "#64748b" }}
+                            >
+                              {c.likes} votos útiles
+                            </span>
+                          )}
                         </div>
                       </div>
                     ))

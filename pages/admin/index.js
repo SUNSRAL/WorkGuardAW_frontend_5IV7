@@ -265,8 +265,7 @@ function ContenidoPanelAdmin() {
                 )}
               </>
             )}
-
-            {/* =============================================================== */}
+{/* =============================================================== */}
             {/* TAB 2: LISTA HORIZONTAL COMPACTA DE REPORTES                    */}
             {/* =============================================================== */}
             {tabActiva === 'reportes' && (
@@ -282,6 +281,7 @@ function ContenidoPanelAdmin() {
                   >
                     <option value="PENDIENTE">Pendientes</option>
                     <option value="ACEPTADO">Aceptados (En Lista Negra)</option>
+                    <option value="RECHAZADO">Rechazados</option>
                     <option value="TODOS">Todos</option>
                   </select>
                 </div>
@@ -311,7 +311,11 @@ function ContenidoPanelAdmin() {
                         <div className={styles.filaDerecha}>
                           <span
                             className={`${styles.badgeEstatus} ${
-                              rep.estado === 'ACEPTADO' ? styles.stRechazada : styles.stPendiente
+                              rep.estado === 'ACEPTADO'
+                                ? styles.stRechazada
+                                : rep.estado === 'RECHAZADO'
+                                ? styles.stAprobada
+                                : styles.stPendiente
                             }`}
                           >
                             {rep.estado}
