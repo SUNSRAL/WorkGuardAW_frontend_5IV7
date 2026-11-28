@@ -359,12 +359,17 @@ export default function TarjetaDetallada() {
                     <button
                       type="button"
                       className={styles.btnReportar}
-                      onClick={() =>
+                      onClick={() => {
+                        const idDestino = String(empresa?.id_mipyme || id);
+                        sessionStorage.setItem(
+                          "reporte_mipyme_autorizado",
+                          idDestino,
+                        );
                         router.push({
                           pathname: "/consultor/reportar",
-                          query: { id_mipyme: empresa?.id_mipyme || id },
-                        })
-                      }
+                          query: { id_mipyme: idDestino },
+                        });
+                      }}
                     >
                       <AlertTriangle size={15} /> Reportar
                     </button>
