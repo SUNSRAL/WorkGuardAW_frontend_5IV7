@@ -5,6 +5,7 @@
     font-family: Arial, sans-serif;
     box-sizing: border-box;
     padding: 0 6%;
+    padding-bottom: 40px;
 }
 
 
@@ -116,14 +117,7 @@
     font-size: 27px;
 }
 
-.contenedorCorreo {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-}
-
-.contenedorCorreo p {
+.informacionPerfil p {
     margin: 0;
     color: #6B7280;
     font-size: 15px;
@@ -136,6 +130,8 @@
     font-size: 13px;
     font-weight: bold;
     cursor: pointer;
+    padding: 0;
+    text-align: left;
 }
 
 .botonEditar:hover {
@@ -180,9 +176,9 @@
 }
 
 
-/* EMPRESAS */
+/* EMPRESAS GUARDADAS */
 
-.seccionEmpresas {
+.seccionGuardadas {
     padding: 35px 0;
 }
 
@@ -197,16 +193,16 @@
 .encabezadoEmpresas h2 {
     color: #1B263B;
     font-size: 23px;
-    margin: 0 0 8px;
+    margin: 0 0 6px 0;
 }
 
-.encabezadoEmpresas p {
+.subtituloTexto {
     color: #7A8492;
     font-size: 14px;
     margin: 0;
 }
 
-.contador {
+.contadorGuardadas {
     background-color: #F0E5C5;
     color: #80621A;
     border-radius: 20px;
@@ -216,7 +212,14 @@
     white-space: nowrap;
 }
 
-.listaEmpresas {
+.mensajeVacio {
+    color: #7A8492;
+    font-size: 14px;
+    font-style: italic;
+    margin: 0;
+}
+
+.listaGuardadas {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 290px));
     gap: 25px;
@@ -255,7 +258,7 @@
         flex-direction: column;
     }
 
-    .listaEmpresas {
+    .listaGuardadas {
         grid-template-columns: 1fr;
     }
 }

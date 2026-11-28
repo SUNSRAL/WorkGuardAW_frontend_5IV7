@@ -8,7 +8,12 @@ export default function Reporte() {
     const router = useRouter();
 
     // Obtenemos el ID de la MiPyME desde la URL.
-    const idMipyme = router.query.id_mipyme;
+    const idMipyme =
+        router.query.id_mipyme ||
+        (typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('id_mipyme')
+            : null);
+
 
     // Guardamos un solo motivo.
     const [motivo, setMotivo] = useState('');
@@ -390,7 +395,7 @@ export default function Reporte() {
 
 
                         {/* BOTÓN DE ENVÍO */}
-
+                        
                         <button
                             type="submit"
                             disabled={!formularioValido || enviando}

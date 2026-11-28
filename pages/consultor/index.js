@@ -5,10 +5,10 @@ import {
   Search,
   Building2,
   Users,
-  ShieldAlert,
   ArrowUpRight,
   Filter,
   User,
+  ShieldCheck,
 } from "lucide-react";
 import RutaProtegida from "../../components/RutaProtegida";
 import Footer from "../../components/footerlinks";
@@ -25,9 +25,7 @@ export default function IndexConsultor() {
   const [filtroGiro, setFiltroGiro] = useState("TODOS");
   const [filtroTamano, setFiltroTamano] = useState("TODOS");
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-
-  /* ── Cargar todas las MiPyMEs ── */
+  /* ── Cargar MiPyMEs aprobadas ── */
   useEffect(() => {
     async function cargarEmpresas() {
       try {
@@ -41,7 +39,7 @@ export default function IndexConsultor() {
     }
 
     cargarEmpresas();
-  }, [API_URL]);
+  }, []);
 
   /* ── Extraer listas únicas para los selectores de filtro ── */
   const opcionesGiro = useMemo(() => {
@@ -67,10 +65,14 @@ export default function IndexConsultor() {
     return empresas.filter((emp) => {
       const nombre = (emp.nombre_comercial || "").toLowerCase();
       const rfc = (emp.existencia_fiscal?.rfc || "").toLowerCase();
+      const desc = (emp.descripcion || "").toLowerCase();
       const termino = busqueda.toLowerCase().trim();
 
       const coincideTexto =
-        !termino || nombre.includes(termino) || rfc.includes(termino);
+        !termino ||
+        nombre.includes(termino) ||
+        rfc.includes(termino) ||
+        desc.includes(termino);
 
       const giroEmp = emp.existencia_fiscal?.catalogo_giro?.opcion_giro || "";
       const coincideGiro = filtroGiro === "TODOS" || giroEmp === filtroGiro;
@@ -136,14 +138,6 @@ export default function IndexConsultor() {
 
             <div className={styles.navRightActions}>
               <button
-                className={styles.btnListaNegra}
-                onClick={() => router.push("/admin/listadoNegro")}
-              >
-                <ShieldAlert size={15} />
-                <span>Ver Lista Negra</span>
-              </button>
-
-              <button
                 className={styles.btnProfileIcon}
                 onClick={() => router.push("/consultor/cuenta")}
                 title="Perfil"
@@ -162,8 +156,8 @@ export default function IndexConsultor() {
               <div>
                 <h1 className={styles.titulo}>Directorio de MiPyMEs</h1>
                 <p className={styles.subtituloTexto}>
-                  Consulta el perfil fiscal y operativo antes de postularte o
-                  emitir un reporte.
+                  Consulta el perfil fiscal y operativo verificado antes de
+                  postularte o emitir un reporte.
                 </p>
               </div>
 
@@ -195,6 +189,10 @@ export default function IndexConsultor() {
                   "Giro general";
                 const tamano =
                   emp.catalogo_tamano?.opcion_tamano_empresa || "MiPyME";
+                const portada =
+                  emp.fotos_mipyme?.[0]?.url_imagen ||
+                  emp.logo_url ||
+                  "/img/fondo.png";
 
                 return (
                   <article
@@ -202,8 +200,43 @@ export default function IndexConsultor() {
                     className={styles.companyCard}
                     onClick={() => router.push(`/mipyme/${emp.id_mipyme}`)}
                   >
-                    {/* Espacio superior reservado para la imagen */}
-                    <div className={styles.cardImageSpace}></div>
+                    {/* Imagen principal o logo de la empresa */}
+                    <div
+                      className={styles.cardImageSpace}
+                      style={{ position: "relative", overflow: "hidden" }}
+                    >
+                      <img
+                        src={portada}
+                        alt={emp.nombre_comercial}
+                        onError={(e) => {
+                          e.target.src = "/img/fondo.png";
+                        }}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "8px",
+                          right: "8px",
+                          background: "rgba(11, 22, 44, 0.88)",
+                          color: "#F3C66F",
+                          fontSize: "0.68rem",
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <ShieldCheck size={12} /> Verificada
+                      </span>
+                    </div>
 
                     <div className={styles.cardContent}>
                       <span className={styles.giroTag}>{giro}</span>
@@ -212,19 +245,34 @@ export default function IndexConsultor() {
                         {emp.nombre_comercial}
                       </h3>
 
+                      {emp.descripcion && (
+                        <p
+                          style={{
+                            margin: "0 0 10px 0",
+                            fontSize: "0.78rem",
+                            color: "#64748b",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {emp.descripcion}
+                        </p>
+                      )}
+
                       <div className={styles.cardSpecs}>
                         <span className={styles.specItem}>
                           <Building2 size={13} /> {tamano}
                         </span>
                         <span className={styles.specDivider}>•</span>
                         <span className={styles.specItem}>
-                          <Users size={13} /> {emp.numero_trabajadores ?? 0}{" "}
-                          emp.
+                          <Users size={13} /> {emp.numero_trabajadores ?? 0} trab.
                         </span>
                       </div>
 
                       <div className={styles.cardFooter}>
-                        <span className={styles.verDetalleLink}>
+                        <span className={styles.verFichaLink}>
                           Ver ficha completa <ArrowUpRight size={14} />
                         </span>
                       </div>
@@ -235,7 +283,6 @@ export default function IndexConsultor() {
             </div>
           </div>
         </main>
-
         <Footer />
       </div>
     </RutaProtegida>
