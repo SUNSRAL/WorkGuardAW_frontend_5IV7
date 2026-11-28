@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
-import Image from "next/image";
 import { apiFetch } from "../../utils/api.js";
 import {
   Search,
   Building2,
   Users,
-  ShieldAlert,
-  ArrowRight,
+  ArrowUpRight,
   Filter,
+  User,
+  ShieldCheck,
 } from "lucide-react";
 import RutaProtegida from "../../components/RutaProtegida";
 import Footer from "../../components/footerlinks";
@@ -25,9 +25,7 @@ export default function IndexConsultor() {
   const [filtroGiro, setFiltroGiro] = useState("TODOS");
   const [filtroTamano, setFiltroTamano] = useState("TODOS");
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-
-  /* ── Cargar todas las MiPyMEs ── */
+  /* ── Cargar MiPyMEs aprobadas ── */
   useEffect(() => {
     async function cargarEmpresas() {
       try {
@@ -41,13 +39,7 @@ export default function IndexConsultor() {
     }
 
     cargarEmpresas();
-  }, [API_URL]);
-
-  /* ── Cerrar sesión ── */
-  const cerrarSesion = async () => {
-    await apiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-  };
+  }, []);
 
   /* ── Extraer listas únicas para los selectores de filtro ── */
   const opcionesGiro = useMemo(() => {
@@ -73,10 +65,14 @@ export default function IndexConsultor() {
     return empresas.filter((emp) => {
       const nombre = (emp.nombre_comercial || "").toLowerCase();
       const rfc = (emp.existencia_fiscal?.rfc || "").toLowerCase();
+      const desc = (emp.descripcion || "").toLowerCase();
       const termino = busqueda.toLowerCase().trim();
 
       const coincideTexto =
-        !termino || nombre.includes(termino) || rfc.includes(termino);
+        !termino ||
+        nombre.includes(termino) ||
+        rfc.includes(termino) ||
+        desc.includes(termino);
 
       const giroEmp = emp.existencia_fiscal?.catalogo_giro?.opcion_giro || "";
       const coincideGiro = filtroGiro === "TODOS" || giroEmp === filtroGiro;
@@ -92,106 +88,87 @@ export default function IndexConsultor() {
   return (
     <RutaProtegida rolPermitido="consultor">
       <div className={styles.pageWrapper}>
-        {/* ════════ HEADER FLAT ════════ */}
+        {/* ════════ BARRA DE NAVEGACIÓN ════════ */}
         <header className={styles.header}>
-          <div className={styles.headerBrand}>
-            <Image
-              src="/img/logo.png"
-              alt="Logo WorkGuard"
-              width={40}
-              height={40}
-            />
-            <div className={styles.headerLeft}>
+          <div className={styles.headerInner}>
+            <div className={styles.brandTitleGroup}>
               <span className={styles.roleLabel}>PORTAL CONSULTOR</span>
-              <h2 className={styles.panelTitle}>Explorador de Empresas</h2>
+              <h2 className={styles.panelTitle}>Explorador de empresas</h2>
+            </div>
+
+            <div className={styles.navSearchFilters}>
+              <div className={styles.navSearchBox}>
+                <Search size={15} className={styles.navSearchIcon} />
+                <input
+                  type="text"
+                  placeholder="Busca la empresa que te interese..."
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  className={styles.navSearchInput}
+                />
+              </div>
+
+              <div className={styles.navSelectWrapper}>
+                <Filter size={13} className={styles.navSelectIcon} />
+                <select
+                  value={filtroGiro}
+                  onChange={(e) => setFiltroGiro(e.target.value)}
+                  className={styles.navSelect}
+                >
+                  {opcionesGiro.map((g) => (
+                    <option key={g} value={g}>
+                      {g === "TODOS" ? "Todos los giros" : g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <select
+                value={filtroTamano}
+                onChange={(e) => setFiltroTamano(e.target.value)}
+                className={styles.navSelect}
+              >
+                {opcionesTamano.map((t) => (
+                  <option key={t} value={t}>
+                    {t === "TODOS" ? "Todos los tamaños" : t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.navRightActions}>
+              <button
+                className={styles.btnProfileIcon}
+                onClick={() => router.push("/consultor/cuenta")}
+                title="Perfil"
+                aria-label="Perfil"
+              >
+                <User size={17} />
+              </button>
             </div>
           </div>
-
-          <nav className={styles.navActions}>
-            <button
-              className={styles.btnNav}
-              onClick={() => router.push("/consultor/cuenta")}
-            >
-              Mi Cuenta
-            </button>
-            <button className={styles.btnCerrarSesion} onClick={cerrarSesion}>
-              Cerrar Sesión
-            </button>
-          </nav>
         </header>
 
         {/* ════════ MAIN ════════ */}
         <main className={styles.main}>
           <div className={styles.container}>
-            {/* Encabezado de sección + acceso a Lista Negra */}
-            <div className={styles.headerSection}>
+            <div className={styles.pageHeader}>
               <div>
                 <h1 className={styles.titulo}>Directorio de MiPyMEs</h1>
                 <p className={styles.subtituloTexto}>
-                  Consulta el perfil fiscal y operativo antes de postularte o
-                  emitir un reporte.
+                  Consulta el perfil fiscal y operativo verificado antes de
+                  postularte o emitir un reporte.
                 </p>
               </div>
-              <button
-                className={styles.btnListaNegra}
-                onClick={() => router.push("/admin/listadoNegro")}
-              >
-                <ShieldAlert size={16} /> Ver Lista Negra
-              </button>
+
+              {!cargando && !error && (
+                <span className={styles.resultCount}>
+                  Mostrando <strong>{empresasFiltradas.length}</strong> de{" "}
+                  {empresas.length} empresas
+                </span>
+              )}
             </div>
 
-            {/* ── BARRA DE BÚSQUEDA Y FILTROS ── */}
-            <section className={styles.filterBar}>
-              <div className={styles.searchBox}>
-                <Search size={18} className={styles.searchIcon} />
-                <input
-                  type="text"
-                  placeholder="Buscar por nombre comercial o RFC..."
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  className={styles.searchInput}
-                />
-              </div>
-
-              <div className={styles.selectGroup}>
-                <div className={styles.selectWrapper}>
-                  <Filter size={14} className={styles.selectIcon} />
-                  <select
-                    value={filtroGiro}
-                    onChange={(e) => setFiltroGiro(e.target.value)}
-                    className={styles.select}
-                  >
-                    {opcionesGiro.map((g) => (
-                      <option key={g} value={g}>
-                        {g === "TODOS" ? "Todos los giros" : g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <select
-                  value={filtroTamano}
-                  onChange={(e) => setFiltroTamano(e.target.value)}
-                  className={styles.select}
-                >
-                  {opcionesTamano.map((t) => (
-                    <option key={t} value={t}>
-                      {t === "TODOS" ? "Todos los tamaños" : t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </section>
-
-            {/* Contador de resultados */}
-            {!cargando && !error && (
-              <p className={styles.resultCount}>
-                Mostrando <strong>{empresasFiltradas.length}</strong> de{" "}
-                {empresas.length} empresas
-              </p>
-            )}
-
-            {/* Estados de carga/error */}
             {cargando && (
               <p className={styles.mensajeEstado}>
                 Cargando directorio de empresas...
@@ -212,7 +189,10 @@ export default function IndexConsultor() {
                   "Giro general";
                 const tamano =
                   emp.catalogo_tamano?.opcion_tamano_empresa || "MiPyME";
-                const rfc = emp.existencia_fiscal?.rfc || "Sin RFC";
+                const portada =
+                  emp.fotos_mipyme?.[0]?.url_imagen ||
+                  emp.logo_url ||
+                  "/img/fondo.png";
 
                 return (
                   <article
@@ -220,29 +200,82 @@ export default function IndexConsultor() {
                     className={styles.companyCard}
                     onClick={() => router.push(`/mipyme/${emp.id_mipyme}`)}
                   >
-                    <div className={styles.cardHeader}>
-                      <span className={styles.giroBadge}>{giro}</span>
-                      <span className={styles.idTag}>#{emp.id_mipyme}</span>
+                    {/* Imagen principal o logo de la empresa */}
+                    <div
+                      className={styles.cardImageSpace}
+                      style={{ position: "relative", overflow: "hidden" }}
+                    >
+                      <img
+                        src={portada}
+                        alt={emp.nombre_comercial}
+                        onError={(e) => {
+                          e.target.src = "/img/fondo.png";
+                        }}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "8px",
+                          right: "8px",
+                          background: "rgba(11, 22, 44, 0.88)",
+                          color: "#F3C66F",
+                          fontSize: "0.68rem",
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: "4px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <ShieldCheck size={12} /> Verificada
+                      </span>
                     </div>
 
-                    <h3 className={styles.companyName}>
-                      {emp.nombre_comercial}
-                    </h3>
-                    <p className={styles.rfcText}>RFC: {rfc}</p>
+                    <div className={styles.cardContent}>
+                      <span className={styles.giroTag}>{giro}</span>
 
-                    <div className={styles.metaRow}>
-                      <span className={styles.metaItem}>
-                        <Building2 size={14} /> {tamano}
-                      </span>
-                      <span className={styles.metaItem}>
-                        <Users size={14} /> {emp.numero_trabajadores ?? 0} emp.
-                      </span>
-                    </div>
+                      <h3 className={styles.companyName}>
+                        {emp.nombre_comercial}
+                      </h3>
 
-                    <div className={styles.cardFooter}>
-                      <span className={styles.verDetalleLink}>
-                        Ver ficha completa <ArrowRight size={15} />
-                      </span>
+                      {emp.descripcion && (
+                        <p
+                          style={{
+                            margin: "0 0 10px 0",
+                            fontSize: "0.78rem",
+                            color: "#64748b",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {emp.descripcion}
+                        </p>
+                      )}
+
+                      <div className={styles.cardSpecs}>
+                        <span className={styles.specItem}>
+                          <Building2 size={13} /> {tamano}
+                        </span>
+                        <span className={styles.specDivider}>•</span>
+                        <span className={styles.specItem}>
+                          <Users size={13} /> {emp.numero_trabajadores ?? 0} trab.
+                        </span>
+                      </div>
+
+                      <div className={styles.cardFooter}>
+                        <span className={styles.verFichaLink}>
+                          Ver ficha completa <ArrowUpRight size={14} />
+                        </span>
+                      </div>
                     </div>
                   </article>
                 );
@@ -250,7 +283,6 @@ export default function IndexConsultor() {
             </div>
           </div>
         </main>
-
         <Footer />
       </div>
     </RutaProtegida>
