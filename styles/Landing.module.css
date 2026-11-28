@@ -213,7 +213,7 @@
     text-align: left;
 }
 
-/* COLUMNA DERECHA: SOLO AQUÍ VA LA IMAGEN DE FONDO DETRÁS DE LA ILUSTRACIÓN */
+
 .panel-bienvenida {
     width: 55%;
     flex: 0 0 55%;
@@ -230,7 +230,7 @@
     overflow: hidden;
 }
 
-/* Si prefieres poner la imagen desde CSS en vez de <img>, aquí va su url('/img/fondo-derecha.png') */
+
 .fondo-imagen-derecha {
     position: absolute;
     inset: 0;
@@ -307,7 +307,7 @@
 .tarjeta-pdf {
     width: 150px;
     height: 170px;
-    background: #CBD5E1;
+    background: #D99A25;
     border-radius: 18px;
     display: flex;
     flex-direction: column;
@@ -322,23 +322,19 @@
 .tarjeta-pdf:hover {
     transform: translateY(-8px);
     box-shadow: 0 18px 35px rgba(11, 22, 44, 0.2);
-    background: #FFFDF7;
+    background: #475569;
 }
 
-.tarjeta-pdf i {
-    font-size: 60px;
-    color: #DC2626;
-}
 
 .tarjeta-pdf span {
     font-size: 14px;
     font-weight: 800;
-    color: #8BA3C5;
+    color: #ffffff;
     letter-spacing: 2px;
 }
 
 .tarjeta-pdf small {
-    color: #8BA3C5;
+    color: #ffffff;
     font-size: 12px;
     font-weight: 700;
 }
@@ -364,7 +360,6 @@
     flex-direction: column;
     align-items: center;
     width: 100%;
-    background-color: #0F172A;
     padding: 80px 20px;
     margin-top: 40px;
     color: #FFFFFF;
@@ -373,12 +368,12 @@
 }
 
 .tituloOrg {
-    font-family: 'Nunito', italic;
+    
     font-size: 3rem;
     font-weight: 900;
     text-align: center;
     margin-bottom: 50px;
-    color: #FFFFFF;
+    color: #D99A25;
 }
 
 .contenedorImagenes {
@@ -441,8 +436,8 @@
 }
 
 .tarjetaReverso {
-    background-color: #CBD5E1;
-    color: #0F172A;
+    background-color: #D99A25;
+    color: #ffffff;
     transform: rotateY(180deg);
     text-align: center;
 }

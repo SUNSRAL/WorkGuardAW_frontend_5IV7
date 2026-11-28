@@ -8,12 +8,12 @@ export default function Footer() {
             <div className={estilos.contenidoFooter}>
                 {/* Info */}
                 <div className={estilos.informacion}>
-                    <Image
-                        src="/img/logo.png"
-                        alt="Logo WorkGuard"
-                        width={100}
-                        height={100}
-                    />
+                    
+                    <div className={estilos.logosJuntos}>
+                      <img src="/img/logo.png" alt="WorkGuard" className={estilos.logoWorkguard} />
+                      <img src="/img/kairosDev.png" alt="KairosDev" className={estilos.logoKairos} />
+                    </div>
+                
                     <p>
                         WorkGuard centraliza y valida información crítica sobre empresas, ofreciendo a los consultores una fuente de datos rigurosa, transparente y en tiempo real. Minimiza el riesgo en tus análisis y acelera la investigación corporativa con total confianza.
                     </p>
@@ -31,7 +31,7 @@ export default function Footer() {
                         />
                     </a>
 
-                    {/* Face*/}
+                    {/* Facebook */}
                     <a href="#" target="_blank" rel="noopener noreferrer">
                         <Image
                             src="/img/facebook.png"
@@ -60,16 +60,6 @@ export default function Footer() {
                             height={20}
                         />
                     </a>
-                </div>
-
-                {/*  Kairós Dev */}
-                <div className={estilos.empresa}>
-                    <Image
-                        src="/img/kairosDev.png"
-                        alt="KairósDev"
-                        width={100}
-                        height={100}
-                    />
                 </div>
             </div>
 

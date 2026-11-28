@@ -21,8 +21,8 @@ export default function Login() {
                         Work<span>Guard</span>
                     </span>
                     <nav>
-                        <Link href="">Funcionamiento</Link>
-                        <Link href="">Enfoque Técnico</Link>
+                        <Link href="#Funcionamiento">Funcionamiento</Link>
+                        <Link href="#FuncionamientoTec">Enfoque Técnico</Link>
                     </nav>
                 </div>
 
@@ -54,12 +54,12 @@ export default function Login() {
                         </div>
 
                         <div className={estilos['conocer-mas-bloque']}>
+                            <p className={estilos['texto-conocer-mas']}>
+                                Conocer más acerca de
+                            </p>
                             <Link href="" className={estilos['letrasworkguard-link']}>
                                 Work<span>Guard</span>
                             </Link>
-                            <p className={estilos['texto-conocer-mas']}>
-                                Conocer más acerca de WorkGuard
-                            </p>
                         </div>
                     </div>
                 </section>
@@ -90,7 +90,7 @@ export default function Login() {
             </main>
 
             {/* Sección de Funcionamiento */}
-            <div className={estilos['documento-icono']}>
+            <div id='Funcionamiento' className={estilos['documento-icono']}>
                 <div className={estilos['panel-pdf']}>
                     <h2>Funcionamiento</h2>
                     <p>Descubre la manera correcta de usar WorkGuard.</p>
@@ -101,7 +101,7 @@ export default function Login() {
                         className={estilos['tarjeta-pdf']}
                         aria-label="Consultar documentación de WorkGuard"
                     >
-                        <i className="fa-solid fa-file-pdf"></i>
+                        
                         <span>PDF</span>
                         <small>Consultar documento</small>
                     </a>
@@ -116,7 +116,7 @@ export default function Login() {
             </div>
 
             {/* Sección de Funcionamiento Técnico */}
-            <div className={estilos['documento-icono']}>
+            <div id='FuncionamientoTec' className={estilos['documento-icono']}>
                 <div className={estilos['panel-pdf']}>
                     <h2>Funcionamiento Técnico</h2>
                     <p>Descubre cómo verificamos a las Micro, Pequeñas y Medianas Empresas.</p>
@@ -127,7 +127,7 @@ export default function Login() {
                         className={estilos['tarjeta-pdf']}
                         aria-label="Consultar documentación de WorkGuard"
                     >
-                        <i className="fa-solid fa-file-pdf"></i>
+                   
                         <span>PDF</span>
                         <small>Consultar documento</small>
                     </a>
