@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import styles from "../../styles/IndexMipyme.module.css";
 import { apiFetch } from "../../utils/api";
 import Ruta from "../../components/RutaProtegida";
+import TarjetaEmpresa from "../../components/tarjetaEmpresaVisPrev";
 
 export default function PanelMipyme() {
   const router = useRouter();
@@ -24,6 +25,14 @@ export default function PanelMipyme() {
     twitter: "",
   });
 
+  useEffect(() => {
+    if (!mensaje) return;
+    const timer = setTimeout(() => {
+      setMensaje(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [mensaje]);
+
   async function cargarPerfil() {
     try {
       const data = await apiFetch("/api/mipymes/mi-perfil");
@@ -39,8 +48,7 @@ export default function PanelMipyme() {
       console.error("No se pudo cargar el perfil:", err);
       setMensaje({
         tipo: "error",
-        texto:
-          err.message || "No se pudo cargar tu perfil. Verifica tu sesión.",
+        texto: err.message || "No se pudo cargar tu perfil.",
       });
     } finally {
       setCargando(false);
@@ -61,17 +69,11 @@ export default function PanelMipyme() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMensaje({
-        tipo: "error",
-        texto: "El logotipo debe ser JPG, PNG o WEBP.",
-      });
+      setMensaje({ tipo: "error", texto: "El logotipo debe ser JPG, PNG o WEBP." });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setMensaje({
-        tipo: "error",
-        texto: "El logotipo no debe superar los 2 MB.",
-      });
+      setMensaje({ tipo: "error", texto: "El logotipo no debe superar 2 MB." });
       return;
     }
     setArchivoLogo(file);
@@ -86,8 +88,7 @@ export default function PanelMipyme() {
     if (enviarRevision && form.descripcion.trim().length < 15) {
       setMensaje({
         tipo: "error",
-        texto:
-          "Escribe una descripción comercial de al menos 15 caracteres antes de enviarla a revisión.",
+        texto: "Escribe una descripción de al menos 15 caracteres.",
       });
       return;
     }
@@ -103,9 +104,7 @@ export default function PanelMipyme() {
       fd.append("instagram", form.instagram.trim());
       fd.append("twitter", form.twitter.trim());
       fd.append("enviar_a_revision", String(enviarRevision));
-      if (archivoLogo) {
-        fd.append("logo", archivoLogo);
-      }
+      if (archivoLogo) fd.append("logo", archivoLogo);
 
       const resp = await apiFetch("/api/mipymes/mi-perfil", {
         method: "PUT",
@@ -119,7 +118,7 @@ export default function PanelMipyme() {
     } catch (err) {
       setMensaje({
         tipo: "error",
-        texto: err.message || "Error al guardar los cambios.",
+        texto: err.message || "Error al guardar cambios.",
       });
     } finally {
       setGuardando(false);
@@ -133,17 +132,7 @@ export default function PanelMipyme() {
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMensaje({
-        tipo: "error",
-        texto: "Solo se permiten fotografías en formato JPG, PNG o WEBP.",
-      });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setMensaje({
-        tipo: "error",
-        texto: "Cada fotografía del establecimiento debe pesar máximo 5 MB.",
-      });
+      setMensaje({ tipo: "error", texto: "Formato de foto no válido." });
       return;
     }
 
@@ -162,10 +151,7 @@ export default function PanelMipyme() {
       await cargarPerfil();
       setMensaje({ tipo: "exito", texto: resp.mensaje });
     } catch (err) {
-      setMensaje({
-        tipo: "error",
-        texto: err.message || "Error al subir la fotografía.",
-      });
+      setMensaje({ tipo: "error", texto: err.message || "Error al subir foto." });
     } finally {
       setSubiendoFotoOrden(null);
     }
@@ -178,15 +164,9 @@ export default function PanelMipyme() {
         method: "DELETE",
       });
       await cargarPerfil();
-      setMensaje({
-        tipo: "exito",
-        texto: "Fotografía eliminada de tu establecimiento.",
-      });
+      setMensaje({ tipo: "exito", texto: "Fotografía eliminada." });
     } catch (err) {
-      setMensaje({
-        tipo: "error",
-        texto: err.message || "No se pudo eliminar la fotografía.",
-      });
+      setMensaje({ tipo: "error", texto: err.message || "Error al eliminar." });
     }
   }
 
@@ -199,15 +179,15 @@ export default function PanelMipyme() {
   }
 
   const estatus = mipyme?.estatus_verificacion || "BORRADOR_PERFIL";
-  const rfcEmpresa = mipyme?.existencia_fiscal?.rfc || "";
-  const giroEmpresa =
-    mipyme?.existencia_fiscal?.catalogo_giro?.opcion_giro || "Giro verificado";
-  const alcaldiaEmpresa =
-    mipyme?.domicilio_operaciones?.catalogo_alcaldia_operaciones
-      ?.opcion_alcaldia || "";
-  const fotosActuales = mipyme?.fotos_mipyme || [];
   const logoMostrado = previewLogoLocal || mipyme?.logo_url || "";
-  const portadaMostrada = fotosActuales[0]?.url_imagen || "";
+  const fotosActuales = mipyme?.fotos_mipyme || [];
+
+  const empresaParaVistaPrevia = {
+    ...mipyme,
+    logo_url: logoMostrado,
+    descripcion: form.descripcion,
+    fotos_mipyme: fotosActuales,
+  };
 
   return (
     <Ruta rolPermitido="mipyme">
@@ -220,9 +200,7 @@ export default function PanelMipyme() {
             onClick={() => router.push("/")}
           />
           <div className={styles.infoUsuario}>
-            <span>
-              {mipyme?.nombre_comercial} {rfcEmpresa ? `(${rfcEmpresa})` : ""}
-            </span>
+            <span>{mipyme?.nombre_comercial}</span>
             <button
               type="button"
               className={styles.botonSalir}
@@ -234,284 +212,219 @@ export default function PanelMipyme() {
         </header>
 
         <div className={styles.contenidoPrincipal}>
-          {estatus === "BORRADOR_PERFIL" && (
-            <div className={`${styles.bannerEstatus} ${styles.bannerBorrador}`}>
-              <h2>📝 Paso Final Pendiente: Personaliza tu Tarjeta Pública</h2>
-              <p>
-                Tus validaciones fiscales y de identidad salieron en Verde. Sube
-                tu logotipo, agrega hasta 3 fotos de tu establecimiento y
-                redacta la descripción que verán los consultores. Cuando estés
-                listo, haz clic en{" "}
-                <strong>"Enviar perfil a revisión oficial"</strong>.
-              </p>
-            </div>
-          )}
+          <div className={styles.cabeceraPagina}>
+            <h1 className={styles.tituloPrincipalPagina}>
+              {estatus === "BORRADOR_PERFIL" && "Paso Final Pendiente: Personaliza tu Tarjeta Pública"}
+              {estatus === "PENDIENTE_REVISION" && "Perfil en Auditoría por el Administrador"}
+              {estatus === "APROBADA" && "Sello WorkGuard Activo en el Directorio"}
+              {estatus === "RECHAZADA" && "Solicitud Rechazada con Observaciones"}
+            </h1>
+            <p className={styles.subtituloPrincipalPagina}>
+              {estatus === "BORRADOR_PERFIL" && "Tus validaciones salieron aprobadas. Sube tu logotipo, fotos y descripción. Luego haz clic en 'Enviar a revisión oficial'."}
+              {estatus === "PENDIENTE_REVISION" && "Tu solicitud fue enviada y está siendo verificada antes de aparecer en el directorio."}
+              {estatus === "APROBADA" && "Tu empresa ya cuenta con su tarjeta completa y Sello WorkGuard visible."}
+              {estatus === "RECHAZADA" && `Motivo indicado: ${mipyme?.motivo_rechazo || "Sin especificar."} Corrige y vuelve a enviar.`}
+            </p>
+          </div>
 
-          {estatus === "PENDIENTE_REVISION" && (
-            <div className={`${styles.bannerEstatus} ${styles.bannerRevision}`}>
-              <h2>⏳ Perfil en Auditoría por el Administrador</h2>
-              <p>
-                Tu solicitud ya fue enviada. Un Administrador está verificando
-                tus enlaces oficiales del SAT y la información visual de tu
-                tarjeta antes de hacerla visible para los consultores.
-              </p>
-            </div>
-          )}
-
-          {estatus === "APROBADA" && (
-            <div className={`${styles.bannerEstatus} ${styles.bannerAprobado}`}>
-              <h2>🛡️ Sello WorkGuard Activo</h2>
-              <p>
-                ¡Felicidades! Tu empresa fue aprobada y ya aparece con su
-                tarjeta completa y Sello WorkGuard en el directorio de
-                consultores verificados.
-              </p>
-            </div>
-          )}
-
-          {estatus === "RECHAZADA" && (
-            <div
-              className={`${styles.bannerEstatus} ${styles.bannerRechazado}`}
-            >
-              <h2>Solicitud Rechazada con Observaciones</h2>
-              <p>
-                Motivo indicado por el Administrador:{" "}
-                <strong>
-                  {mipyme?.motivo_rechazo || "Sin especificar motivo."}
-                </strong>
-              </p>
-              <p style={{ marginTop: "4px" }}>
-                Corrige los puntos señalados y vuelve a presionar "Enviar perfil
-                a revisión oficial".
-              </p>
-            </div>
-          )}
-
-          {mensaje && (
-            <div
-              className={`${styles.alertaFeedback} ${
-                mensaje.tipo === "exito"
-                  ? styles.alertaExito
-                  : styles.alertaError
-              }`}
-            >
-              {mensaje.texto}
-            </div>
-          )}
-
-          <div className={styles.gridDosColumnas}>
-            {/* COLUMNA IZQUIERDA: FORMULARIO Y GALERÍA */}
-            <section className={styles.tarjetaSeccion}>
-              <div>
-                <h3>Personalización de Tarjeta Pública</h3>
-                <p className={styles.subTexto}>
-                  Configura cómo verán tu empresa los consultores en el
-                  directorio de WorkGuard.
-                </p>
-              </div>
-
+          <div className={styles.gridProporcion34_14}>
+            {/* COLUMNA IZQUIERDA (3/4): FORMULARIO Y VISTA PREVIA */}
+            <section className={styles.seccionColumna}>
               <form
                 onSubmit={(e) => guardarCambios(e, false)}
                 className={styles.formularioPerfil}
               >
-                <div className={styles.grupo}>
-                  <label htmlFor="logo_file">
-                    Logotipo de la Empresa (JPG, PNG o WEBP — máx. 2 MB)
-                  </label>
-                  <input
-                    id="logo_file"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={seleccionarLogo}
-                  />
-                </div>
+                <div className={styles.contenedorHorizontalFormPreview}>
+                  {/* Formulario Izquierda */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div className={styles.grupo}>
+                      <label htmlFor="logo_file">Logotipo de la Empresa (JPG, PNG, WEBP)</label>
+                      <div className={styles.inputLogotipoCustom}>
+                        <input
+                          id="logo_file"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={seleccionarLogo}
+                        />
+                      </div>
+                    </div>
 
-                <div className={styles.grupo}>
-                  <label htmlFor="descripcion">
-                    Descripción Comercial y Servicios *
-                  </label>
-                  <textarea
-                    id="descripcion"
-                    name="descripcion"
-                    placeholder="Describe brevemente a qué se dedica tu empresa, productos o servicios principales..."
-                    value={form.descripcion}
-                    onChange={manejarCambio}
-                    required
-                  />
-                </div>
+                    <div className={styles.grupo}>
+                      <label htmlFor="descripcion">Descripción Comercial y Servicios *</label>
+                      <textarea
+                        id="descripcion"
+                        name="descripcion"
+                        placeholder="Describe brevemente a qué se dedica tu empresa..."
+                        value={form.descripcion}
+                        onChange={manejarCambio}
+                        required
+                      />
+                    </div>
 
-                <div className={styles.grupo}>
-                  <label htmlFor="pagina_web">Sitio Web</label>
-                  <input
-                    id="pagina_web"
-                    type="text"
-                    name="pagina_web"
-                    placeholder="https://www.miempresa.com"
-                    value={form.pagina_web}
-                    onChange={manejarCambio}
-                  />
-                </div>
+                    <div className={styles.gridRedes}>
+                      <div className={styles.grupo}>
+                        <label htmlFor="pagina_web">Sitio Web</label>
+                        <input
+                          id="pagina_web"
+                          type="text"
+                          name="pagina_web"
+                          placeholder="https://..."
+                          value={form.pagina_web}
+                          onChange={manejarCambio}
+                        />
+                      </div>
+                      <div className={styles.grupo}>
+                        <label htmlFor="facebook">Facebook</label>
+                        <input
+                          id="facebook"
+                          type="text"
+                          name="facebook"
+                          placeholder="fb.com/..."
+                          value={form.facebook}
+                          onChange={manejarCambio}
+                        />
+                      </div>
+                    </div>
 
-                <div className={styles.grupo}>
-                  <label htmlFor="facebook">Facebook</label>
-                  <input
-                    id="facebook"
-                    type="text"
-                    name="facebook"
-                    placeholder="https://facebook.com/miempresa"
-                    value={form.facebook}
-                    onChange={manejarCambio}
-                  />
-                </div>
+                    <div className={styles.gridRedes}>
+                      <div className={styles.grupo}>
+                        <label htmlFor="instagram">Instagram</label>
+                        <input
+                          id="instagram"
+                          type="text"
+                          name="instagram"
+                          placeholder="@..."
+                          value={form.instagram}
+                          onChange={manejarCambio}
+                        />
+                      </div>
+                      <div className={styles.grupo}>
+                        <label htmlFor="twitter">X (Twitter)</label>
+                        <input
+                          id="twitter"
+                          type="text"
+                          name="twitter"
+                          placeholder="@..."
+                          value={form.twitter}
+                          onChange={manejarCambio}
+                        />
+                      </div>
+                    </div>
 
-                <div className={styles.grupo}>
-                  <label htmlFor="instagram">Instagram</label>
-                  <input
-                    id="instagram"
-                    type="text"
-                    name="instagram"
-                    placeholder="https://instagram.com/miempresa"
-                    value={form.instagram}
-                    onChange={manejarCambio}
-                  />
-                </div>
+                    <div className={styles.seccionFotosCompactas}>
+                      <label>Fotografías del Establecimiento (máx. 3)</label>
+                      <div className={styles.contenedorGridFotosHorizontal}>
+                        {[1, 2, 3].map((orden) => {
+                          const fotoExistente = fotosActuales.find(
+                            (f) => Number(f.orden) === orden,
+                          );
+                          const subiendoEsta = subiendoFotoOrden === orden;
+                          return (
+                            <div key={orden} className={styles.cajaFotoItemMini}>
+                              {fotoExistente ? (
+                                <>
+                                  <img
+                                    src={fotoExistente.url_imagen}
+                                    alt={`Foto ${orden}`}
+                                    style={{
+                                      width: "100%",
+                                      height: "30px",
+                                      objectFit: "cover",
+                                      borderRadius: "3px",
+                                      marginBottom: "2px",
+                                    }}
+                                  />
+                                  <label
+                                    style={{
+                                      fontSize: "0.58rem",
+                                      color: "#0B162C",
+                                      fontWeight: "800",
+                                      cursor: "pointer",
+                                      display: "block",
+                                      marginBottom: "1px",
+                                    }}
+                                  >
+                                    {subiendoEsta ? "..." : "Cambiar"}
+                                    <input
+                                      type="file"
+                                      accept="image/jpeg,image/png,image/webp"
+                                      style={{ display: "none" }}
+                                      onChange={(e) =>
+                                        subirFotoEstablecimiento(e, orden)
+                                      }
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className={styles.btnMiniEliminar}
+                                    onClick={() =>
+                                      eliminarFoto(fotoExistente.id_foto)
+                                    }
+                                  >
+                                    Quitar
+                                  </button>
+                                </>
+                              ) : (
+                                <label
+                                  style={{
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "center",
+                                    alignItems: "center",
+                                    height: "44px",
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      fontSize: "0.6rem",
+                                      color: "#64748B",
+                                      fontWeight: "700",
+                                    }}
+                                  >
+                                    Foto {orden}
+                                  </span>
+                                  <span
+                                    style={{
+                                      fontSize: "0.58rem",
+                                      color: "#DCA443",
+                                      fontWeight: "800",
+                                    }}
+                                  >
+                                    {subiendoEsta ? "..." : "+ Subir"}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    style={{ display: "none" }}
+                                    onChange={(e) =>
+                                      subirFotoEstablecimiento(e, orden)
+                                    }
+                                  />
+                                </label>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
 
-                <div className={styles.grupo}>
-                  <label htmlFor="twitter">X (Twitter)</label>
-                  <input
-                    id="twitter"
-                    type="text"
-                    name="twitter"
-                    placeholder="https://twitter.com/miempresa"
-                    value={form.twitter}
-                    onChange={manejarCambio}
-                  />
-                </div>
-
-                {/* GALERÍA DE HASTA 3 FOTOS DEL ESTABLECIMIENTO */}
-                <div className={styles.grupo}>
-                  <label>
-                    Fotografías del Establecimiento (máximo 3 imágenes — 5 MB
-                    c/u)
-                  </label>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "10px",
-                      flexWrap: "wrap",
-                      marginTop: "8px",
-                    }}
-                  >
-                    {[1, 2, 3].map((orden) => {
-                      const fotoExistente = fotosActuales.find(
-                        (f) => Number(f.orden) === orden,
-                      );
-                      const subiendoEsta = subiendoFotoOrden === orden;
-                      return (
-                        <div
-                          key={orden}
-                          style={{
-                            border: "1px dashed #CBD5E1",
-                            padding: "10px",
-                            borderRadius: "8px",
-                            textAlign: "center",
-                            width: "110px",
-                            backgroundColor: "#F8FAFC",
-                          }}
-                        >
-                          {fotoExistente ? (
-                            <>
-                              <img
-                                src={fotoExistente.url_imagen}
-                                alt={`Establecimiento ${orden}`}
-                                style={{
-                                  width: "100%",
-                                  height: "70px",
-                                  objectFit: "cover",
-                                  borderRadius: "4px",
-                                  marginBottom: "6px",
-                                }}
-                              />
-                              <label
-                                style={{
-                                  fontSize: "0.75rem",
-                                  color: "#0B162C",
-                                  fontWeight: "800",
-                                  cursor: "pointer",
-                                  display: "block",
-                                  marginBottom: "4px",
-                                }}
-                              >
-                                {subiendoEsta ? "..." : "Cambiar"}
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  style={{ display: "none" }}
-                                  onChange={(e) =>
-                                    subirFotoEstablecimiento(e, orden)
-                                  }
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                className={styles.btnMiniEliminar}
-                                onClick={() =>
-                                  eliminarFoto(fotoExistente.id_foto)
-                                }
-                              >
-                                Quitar
-                              </button>
-                            </>
-                          ) : (
-                            <label
-                              style={{
-                                cursor: "pointer",
-                                display: "flex",
-                                flexDirection: "column",
-                                justifyContent: "center",
-                                alignItems: "center",
-                                height: "100%",
-                                minHeight: "95px",
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: "0.78rem",
-                                  color: "#64748B",
-                                  fontWeight: "700",
-                                }}
-                              >
-                                Foto {orden} {orden === 1 ? "(Portada)" : ""}
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: "0.75rem",
-                                  color: "#DCA443",
-                                  fontWeight: "800",
-                                  marginTop: "6px",
-                                }}
-                              >
-                                {subiendoEsta ? "Subiendo..." : "+ Subir"}
-                              </span>
-                              <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                style={{ display: "none" }}
-                                onChange={(e) =>
-                                  subirFotoEstablecimiento(e, orden)
-                                }
-                              />
-                            </label>
-                          )}
-                        </div>
-                      );
-                    })}
+                  {/* Vista Previa Derecha con Tarjeta Informativa Abajo para equilibrar */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                    <div>
+                      <h3 style={{ margin: "0 0 6px 0", fontSize: "0.85rem", fontWeight: "800", color: "#0B162C" }}>
+                        Vista Previa
+                      </h3>
+                      <div style={{ zoom: "0.82" }}>
+                        <TarjetaEmpresa empresa={empresaParaVistaPrevia} />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div
-                  style={{ display: "flex", gap: "10px", marginTop: "10px" }}
-                >
+                {/* Acciones y Alerta como texto puro */}
+                <div className={styles.accionesInferiores}>
                   <button
                     type="submit"
                     className={styles.botonSecundario}
@@ -519,6 +432,7 @@ export default function PanelMipyme() {
                   >
                     {guardando ? "Guardando..." : "Guardar Cambios"}
                   </button>
+
                   {(estatus === "BORRADOR_PERFIL" ||
                     estatus === "RECHAZADA") && (
                     <button
@@ -527,178 +441,37 @@ export default function PanelMipyme() {
                       onClick={(e) => guardarCambios(e, true)}
                       disabled={enviando || guardando}
                     >
-                      {enviando
-                        ? "Enviando..."
-                        : "Enviar perfil a revisión oficial"}
+                      {enviando ? "Enviando..." : "Enviar a revisión oficial"}
                     </button>
+                  )}
+
+                  {mensaje && (
+                    <span
+                      key={mensaje.texto}
+                      className={`${styles.alertaTextoPuro} ${
+                        mensaje.tipo === "exito"
+                          ? styles.alertaTextoExito
+                          : styles.alertaTextoError
+                      }`}
+                    >
+                      {mensaje.texto}
+                    </span>
                   )}
                 </div>
               </form>
             </section>
 
-            {/* COLUMNA DERECHA: VISTA PREVIA EXACTA DE LA TARJETA */}
-            <section className={styles.tarjetaSeccion}>
-              <h3>Vista Previa de tu Tarjeta</h3>
-              <p className={styles.subTexto}>
-                Así visualizarán tu empresa los consultores.
-              </p>
-
-              <div
-                style={{
-                  border: "1.5px solid #CBD5E1",
-                  borderRadius: "8px",
-                  padding: "16px",
-                  backgroundColor: "#F8FAFC",
-                  marginTop: "6px",
-                }}
-              >
-                <div
-                  style={{
-                    width: "100%",
-                    height: "150px",
-                    backgroundColor: "#E2E8F0",
-                    borderRadius: "6px",
-                    overflow: "hidden",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    marginBottom: "12px",
+            {/* COLUMNA DERECHA (1/4): IMAGEN AMBIENTAL SOLA (empresa_vf.png) */}
+            <section className={styles.seccionColumna}>
+              <div className={styles.contenedorImagenDerecha}>
+                <img
+                  src="/img/empresa_vf.png"
+                  alt="WorkGuard Estilo"
+                  className={styles.imagenDerechaEstilo}
+                  onError={(e) => {
+                    e.target.src = "/img/fondo.png";
                   }}
-                >
-                  {portadaMostrada ? (
-                    <img
-                      src={portadaMostrada}
-                      alt="Portada"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                      }}
-                    />
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: "0.8rem",
-                        color: "#64748B",
-                        fontWeight: "600",
-                        textAlign: "center",
-                        padding: "0 10px",
-                      }}
-                    >
-                      Sube la Foto 1 para mostrar tu establecimiento aquí
-                    </span>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    marginBottom: "12px",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "50%",
-                      backgroundColor: "#CBD5E1",
-                      overflow: "hidden",
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      flexShrink: "0",
-                      border: "1px solid #94A3B8",
-                    }}
-                  >
-                    {logoMostrado ? (
-                      <img
-                        src={logoMostrado}
-                        alt="Logo"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: "0.68rem",
-                          fontWeight: "800",
-                          color: "#334155",
-                        }}
-                      >
-                        LOGO
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <span
-                      style={{
-                        fontSize: "0.72rem",
-                        padding: "2px 8px",
-                        backgroundColor: "#FEF3C7",
-                        color: "#92400E",
-                        border: "1.5px solid #F59E0B",
-                        borderRadius: "4px",
-                        fontWeight: "800",
-                        display: "inline-block",
-                        marginBottom: "3px",
-                      }}
-                    >
-                      {estatus === "APROBADA"
-                        ? "🛡️ Sello WorkGuard Activo"
-                        : "Vista Previa de Sello"}
-                    </span>
-                    <h4
-                      style={{
-                        margin: 0,
-                        fontSize: "1rem",
-                        color: "#0B162C",
-                        fontWeight: "800",
-                      }}
-                    >
-                      {mipyme?.nombre_comercial || "Nombre Comercial"}
-                    </h4>
-                  </div>
-                </div>
-
-                <p
-                  style={{
-                    fontSize: "0.84rem",
-                    color: "#475569",
-                    margin: "4px 0",
-                    fontWeight: "600",
-                  }}
-                >
-                  <strong>Giro:</strong> {giroEmpresa}
-                </p>
-                {alcaldiaEmpresa && (
-                  <p
-                    style={{
-                      fontSize: "0.84rem",
-                      color: "#475569",
-                      margin: "4px 0",
-                      fontWeight: "600",
-                    }}
-                  >
-                    <strong>Alcaldía:</strong> {alcaldiaEmpresa}
-                  </p>
-                )}
-                <p
-                  style={{
-                    fontSize: "0.84rem",
-                    color: "#334155",
-                    marginTop: "8px",
-                    whiteSpace: "pre-line",
-                    lineHeight: "1.4",
-                  }}
-                >
-                  {form.descripcion.trim() ||
-                    "Escribe una descripción comercial para que los consultores conozcan tus servicios."}
-                </p>
+                />
               </div>
             </section>
           </div>

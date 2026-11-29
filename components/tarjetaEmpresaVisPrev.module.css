@@ -1,17 +1,27 @@
-.tarjeta {
-    width: 100%;
-    max-width: 290px;
-    min-width: 0;
-    background-color: #FFFFFF;
-    border-radius: 15px;
-    overflow: hidden;
-    border: 1px solid #E5E7EB;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+.enlaceTarjeta {
+    text-decoration: none;
+    display: inline-block;
+    color: inherit;
 }
 
-.tarjeta:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 20px rgba(11, 22, 44, 0.10);
+.tarjeta {
+    width: 100%;
+    max-width: 320px;
+    background-color: #FFFFFF;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* Efecto hover restaurado: se eleva y resalta suavemente al pasar el mouse */
+.enlaceTarjeta:hover .tarjeta {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(11, 22, 44, 0.12);
+    border-color: #DCA443;
 }
 
 .contenedorImagen {
@@ -19,12 +29,18 @@
     height: 155px;
     overflow: hidden;
     background-color: #E9EDF2;
+    position: relative;
 }
 
 .imagen {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.enlaceTarjeta:hover .imagen {
+    transform: scale(1.03);
 }
 
 .imagenPredeterminada {
@@ -33,37 +49,142 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #DCE3EC;
-    color: #1B263B;
-    font-size: 30px;
-    font-weight: bold;
+    background-color: #CBD5E1;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 0 16px;
+}
+
+.logoFlotante {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    z-index: 3;
+    background: #FFFFFF;
+}
+
+.logoFlotanteFallback {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #0B162C;
+    color: #F3C66F;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    z-index: 3;
+}
+
+.verifiedBadge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(11, 22, 44, 0.9);
+    color: #F3C66F;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 2;
 }
 
 .informacion {
     padding: 16px;
-}
-
-.nombre {
-    color: #1B263B;
-    font-size: 17px;
-    font-weight: 700;
-    margin: 0 0 8px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
 }
 
 .giro {
-    color: #6B7280;
-    font-size: 14px;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: #F1F5F9;
+    padding: 3px 9px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.nombre {
+    color: #0B162C;
+    font-size: 1rem;
+    font-weight: 800;
+    margin: 0 0 6px 0;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.descripcion {
+    color: #64748B;
+    font-size: 0.78rem;
     margin: 0 0 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
-.ubicacion {
-    color: #7A8492;
-    font-size: 13px;
-    margin: 0;
+.cardSpecs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #475569;
+    margin-bottom: 12px;
 }
 
-.ubicacion span {
-    color: #C59B27;
-    font-size: 17px;
-    margin-right: 4px;
+.specItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.specDivider {
+    color: #CBD5E1;
+}
+
+.cardFooter {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.verFichaLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #D97706;
+    transition: color 0.15s ease;
+}
+
+.enlaceTarjeta:hover .verFichaLink {
+    color: #0B162C;
 }

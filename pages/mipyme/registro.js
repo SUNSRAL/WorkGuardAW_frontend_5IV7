@@ -1,18 +1,15 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import Link from "next/link";
 import styles from "../../styles/RegistroMipyme.module.css";
 import { apiFetch } from "../../utils/api";
 
 const PASOS_WIZARD = [
-  { num: 1, titulo: "Existencia Fiscal", desc: "RFC, SAT y Constancia" },
-  { num: 2, titulo: "Actividad y Ubicación", desc: "Mapa y Comprobante" },
-  { num: 3, titulo: "Representante Legal", desc: "Identidad y CURP" },
-  { num: 4, titulo: "Cumplimiento y Tamaño", desc: "DOF y Opinión 32-D" },
-  {
-    num: 5,
-    titulo: "Credenciales de Acceso",
-    desc: "Activación Sello WorkGuard",
-  },
+  { num: 1, titulo: "Existencia Fiscal", nombreCorto: "Existencia Fiscal" },
+  { num: 2, titulo: "Actividad y Ubicación", nombreCorto: "Actividad y Ubicación" },
+  { num: 3, titulo: "Representante Legal", nombreCorto: "Representante Legal" },
+  { num: 4, titulo: "Cumplimiento y Tamaño", nombreCorto: "Cumplimiento" },
+  { num: 5, titulo: "Credenciales de Acceso", nombreCorto: "Credenciales" },
 ];
 
 const ALCALDIAS_CDMX = new Set([
@@ -177,19 +174,21 @@ function CampoArchivo({ label, id, archivo, onChange, disabled, ayuda }) {
   return (
     <div className={styles.grupoArchivo}>
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="file"
-        accept=".pdf,application/pdf"
-        onChange={(e) => onChange(e, id)}
-        disabled={disabled}
-        required={!archivo}
-      />
-      {archivo && (
-        <small style={{ color: "#059669", fontWeight: 600 }}>
-          ✓ Archivo cargado en memoria: {archivo.name}
-        </small>
-      )}
+      <div className={styles.filaArchivoContenido}>
+        <input
+          id={id}
+          type="file"
+          accept=".pdf,application/pdf"
+          onChange={(e) => onChange(e, id)}
+          disabled={disabled}
+          required={!archivo}
+        />
+        {archivo && (
+          <span className={styles.textoMemoriaArchivo}>
+            Guardado
+          </span>
+        )}
+      </div>
       {ayuda && <small>{ayuda}</small>}
     </div>
   );
@@ -477,7 +476,6 @@ export default function RegistroMipyme() {
     try {
       setBuscandoMapa(true);
 
-      // Google Maps ya renderiza la ubicación en el iframe; confirmamos geolocalización y consultamos DENUE
       const fdDenue = new FormData();
       fdDenue.append("paso", "2");
       fdDenue.append("solo_denue", "true");
@@ -722,10 +720,11 @@ export default function RegistroMipyme() {
     ? `${form.nombre_comercial.trim()}, `
     : "";
   const queryMapaStr = `${nombreParaMapa}${form.calle_operaciones} ${form.numero_operaciones}, ${form.cp_operaciones}, ${nombreAlcaldiaTexto}, Mexico`;
+
   return (
     <main className={styles.contenedor}>
       <img
-        src="/img/logo.png"
+        src="/img/Logoworkguard.png"
         alt="Logo WorkGuard"
         className={styles.logoEsquina}
         onClick={() => router.push("/")}
@@ -733,6 +732,12 @@ export default function RegistroMipyme() {
 
       <section className={styles.contenido}>
         <div className={styles.panelImagen}>
+          <div className={styles.menuSuperiorIzquierda}>
+            <Link href="/login" className={styles.linkLoginHeader}>
+              Iniciar Sesión
+            </Link>
+          </div>
+
           <img
             src="/img/Consultores.png"
             alt="Ilustración WorkGuard"
@@ -748,57 +753,23 @@ export default function RegistroMipyme() {
         <div className={styles.panelFormulario}>
           {registroExitoso ? (
             <div className={styles.pantallaExito}>
-              <div className={styles.selloActivoBadge}>
-                CUENTA CREADA — PASO FINAL PENDIENTE
-              </div>
-              <h1>¡Bienvenido a WorkGuard, {form.nombre_comercial}!</h1>
-              <p>
-                Tus 4 validaciones fiscales y de identidad salieron en Verde.
-                Ahora inicia sesión en tu panel para subir tu logotipo, agregar
-                hasta 3 fotos de tu establecimiento y redactar la descripción
-                que verán los consultores antes de enviarlo a aprobación del
-                Administrador.
+              <h1 className={styles.tituloExitoWorkGuard}>¡BIENVENIDO A WORKGUARD!</h1>
+              <h2 className={styles.nombreEmpresaExito}>{form.nombre_comercial}</h2>
+              <p className={styles.textoComentarioPerfil}>
+                Tus 4 validaciones de verificación han sido aprobadas correctamente. Recuerda que <strong>debes realizar la edición de tu perfil</strong> en tu panel para completar tu información antes de enviarla a revisión.
               </p>
-
-              <div className={styles.resumenFinal}>
-                <div>
-                  <span>RFC Validado:</span>
-                  <strong>{form.rfc}</strong>
-                </div>
-                <div>
-                  <span>Clasificación DOF:</span>
-                  <strong>
-                    {tamanoCalculado || "MiPyME"} ({form.numero_trabajadores}{" "}
-                    trabajadores)
-                  </strong>
-                </div>
-                <div>
-                  <span>Directorio DENUE (INEGI):</span>
-                  <strong>
-                    {validadoDenue
-                      ? `Establecimiento verificado en INEGI${denueDetalle?.establecimiento ? ` (${denueDetalle.establecimiento})` : ""}`
-                      : "Validado mediante comprobante digital y geolocalización"}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Estatus Actual:</span>
-                  <strong>
-                    Borrador de Perfil (Pendiente de personalizar tarjeta)
-                  </strong>
-                </div>
-              </div>
 
               <button
                 type="button"
                 className={styles.botonPrincipal}
                 onClick={() => router.push("/login")}
               >
-                Iniciar Sesión para Personalizar mi Perfil
+                Iniciar Sesión y Editar Perfil
               </button>
             </div>
           ) : (
             <>
+              {/* PASOS SUPERIORES */}
               <div className={styles.contenedorPasosArriba}>
                 {PASOS_WIZARD.map((p) => {
                   const completado = pasoActual > p.num;
@@ -811,23 +782,17 @@ export default function RegistroMipyme() {
                       <div className={styles.circuloPasoArriba}>
                         {completado ? "✓" : p.num}
                       </div>
-                      <div className={styles.textoPasoArriba}>
-                        <strong>{p.titulo}</strong>
-                        <span>Paso {p.num}</span>
-                      </div>
+                      <span className={styles.textoPasoArriba}>{p.nombreCorto}</span>
                     </div>
                   );
                 })}
               </div>
 
+              {/* CABECERA Y POPOVER */}
               <div className={styles.cabeceraPaso}>
-                <h1>{PASOS_WIZARD[pasoActual - 1]?.titulo}</h1>
-                <p className={styles.subtitulo}>
-                  Completa los datos exactamente como aparecen en tus documentos
-                  oficiales.
-                </p>
+                <div className={styles.filaCabeceraTitulo}>
+                  <h1>{PASOS_WIZARD[pasoActual - 1]?.titulo}</h1>
 
-                <div className={styles.accionesSuperiores}>
                   <div className={styles.contenedorSemaforoDesplegable}>
                     <button
                       type="button"
@@ -848,7 +813,7 @@ export default function RegistroMipyme() {
                     {mostrarGuiaSemaforo && (
                       <div className={styles.popoverSemaforo}>
                         <div className={styles.cabeceraPopover}>
-                          <strong>Sistema de Validación Oficial</strong>
+                          <strong>Sistema de Validación</strong>
                           <button
                             type="button"
                             className={styles.cerrarPopover}
@@ -861,28 +826,29 @@ export default function RegistroMipyme() {
                         <div className={styles.itemSemaforo}>
                           <span className={styles.puntoVerde}></span>
                           <div>
-                            <strong>Verde:</strong> Documento y datos
-                            verificados.
+                            <strong>Verde:</strong> Aprobado y verificado.
                           </div>
                         </div>
                         <div className={styles.itemSemaforo}>
                           <span className={styles.puntoNaranja}></span>
                           <div>
-                            <strong>Naranja:</strong> Error corregible (máx. 3
-                            intentos por paso).
+                            <strong>Naranja:</strong> Corregible (máx. 3 intentos).
                           </div>
                         </div>
                         <div className={styles.itemSemaforo}>
                           <span className={styles.puntoRojo}></span>
                           <div>
-                            <strong>Rojo:</strong> Bloqueo inmediato (Listas
-                            negras, duplicados o 3 fallos).
+                            <strong>Rojo:</strong> Bloqueo por seguridad.
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
                 </div>
+
+                <p className={styles.subtitulo}>
+                  Completa los datos exactamente como aparecen en tus documentos oficiales.
+                </p>
               </div>
 
               {/* PASO 1 */}
@@ -906,7 +872,7 @@ export default function RegistroMipyme() {
                     </CampoSelect>
 
                     <CampoInput
-                      label={`RFC (${form.tipo_persona === "MORAL" ? "12 caracteres" : "13 caracteres"}) *`}
+                      label={`RFC (${form.tipo_persona === "MORAL" ? "12" : "13"} car.) *`}
                       name="rfc"
                       value={form.rfc}
                       onChange={manejarCambio}
@@ -1007,7 +973,7 @@ export default function RegistroMipyme() {
 
                   <CampoArchivo
                     id="doc_csf"
-                    label="Constancia de Situación Fiscal (PDF original del SAT con QR) *"
+                    label="Constancia de Situación Fiscal (PDF con QR) *"
                     archivo={archivos.doc_csf}
                     onChange={manejarArchivo}
                     disabled={bloqueado}
@@ -1023,7 +989,7 @@ export default function RegistroMipyme() {
                       disabled={cargando || bloqueado}
                     >
                       {cargando
-                        ? "Validando con SAT..."
+                        ? "Validando..."
                         : "Validar Paso 1 y Continuar →"}
                     </button>
                   </div>
@@ -1045,8 +1011,7 @@ export default function RegistroMipyme() {
                             disabled={bloqueado}
                           />
                           <span>
-                            El domicilio de operaciones es el mismo que el
-                            fiscal
+                            El domicilio de operaciones es el mismo que el fiscal
                           </span>
                         </label>
                       </div>
@@ -1175,33 +1140,15 @@ export default function RegistroMipyme() {
                               </strong>
                             </div>
                             <div className={styles.infoItemMapa}>
-                              <span>Estado GPS / Marcador:</span>
+                              <span>Estado GPS:</span>
                               <strong
                                 style={{
                                   color: geolocalizado ? "#10B981" : "#D97706",
                                 }}
                               >
                                 {geolocalizado
-                                  ? "✓ Pin y Establecimiento Localizado"
-                                  : "Pendiente de actualizar mapa"}
-                              </strong>
-                            </div>
-                            <div className={styles.infoItemMapa}>
-                              <span>Validación DENUE (INEGI):</span>
-                              <strong
-                                style={{
-                                  color: validadoDenue
-                                    ? "#10B981"
-                                    : geolocalizado
-                                      ? "#64748b"
-                                      : "#2563EB",
-                                }}
-                              >
-                                {validadoDenue
-                                  ? `✓ Confirmado en DENUE${denueDetalle?.establecimiento ? ` (${denueDetalle.establecimiento})` : ""}`
-                                  : geolocalizado
-                                    ? "No localizado en padrón DENUE (puedes continuar)"
-                                    : "Presiona Actualizar Mapa para consultar"}
+                                  ? "✓ Ubicación Localizada"
+                                  : "Actualiza el mapa"}
                               </strong>
                             </div>
                           </div>
@@ -1219,16 +1166,14 @@ export default function RegistroMipyme() {
                             rel="noopener noreferrer"
                             className={styles.linkMapaGoogle}
                           >
-                            Abrir ruta en Google Maps ↗
+                            Abrir ↗
                           </a>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <h3 className={styles.seccionTitulo}>
-                    Presencia Digital (Opcional)
-                  </h3>
+                  <h3 className={styles.seccionTitulo}>Presencia Digital (Opcional)</h3>
 
                   <div className={styles.filaDos}>
                     <CampoInput
@@ -1286,7 +1231,7 @@ export default function RegistroMipyme() {
                       disabled={cargando || bloqueado}
                     >
                       {cargando
-                        ? "Validando Ubicación..."
+                        ? "Validando..."
                         : "Validar Paso 2 y Continuar →"}
                     </button>
                   </div>
@@ -1319,7 +1264,7 @@ export default function RegistroMipyme() {
 
                   <CampoArchivo
                     id="doc_curp"
-                    label="Constancia Oficial de la CURP (PDF descargado de gob.mx/curp) *"
+                    label="Constancia Oficial de la CURP (PDF) *"
                     archivo={archivos.doc_curp}
                     onChange={manejarArchivo}
                     disabled={bloqueado}
@@ -1328,11 +1273,10 @@ export default function RegistroMipyme() {
                   {form.tipo_persona === "MORAL" && (
                     <CampoArchivo
                       id="doc_acta"
-                      label="Acta Constitutiva o Poder Notarial (PDF donde conste el Representante Legal) *"
+                      label="Acta Constitutiva o Poder Notarial (PDF) *"
                       archivo={archivos.doc_acta}
                       onChange={manejarArchivo}
                       disabled={bloqueado}
-                      ayuda="Se verificará la Razón Social y el nombramiento del Representante Legal."
                     />
                   )}
 
@@ -1353,7 +1297,7 @@ export default function RegistroMipyme() {
                       disabled={cargando || bloqueado}
                     >
                       {cargando
-                        ? "Validando Identidad..."
+                        ? "Validando..."
                         : "Validar Paso 3 y Continuar →"}
                     </button>
                   </div>
@@ -1364,7 +1308,7 @@ export default function RegistroMipyme() {
               {pasoActual === 4 && (
                 <form onSubmit={validarYAvanzar} className={styles.formulario}>
                   <CampoInput
-                    label="Número Total de Trabajadores (1 a 250 según criterios DOF) *"
+                    label="Número Total de Trabajadores (1 a 250) *"
                     name="numero_trabajadores"
                     type="number"
                     min={1}
@@ -1373,17 +1317,16 @@ export default function RegistroMipyme() {
                     onChange={manejarCambio}
                     disabled={bloqueado}
                     placeholder="Ej. 15"
-                    ayuda="1–10: Microempresa | 11–50: Pequeña empresa | 51–250: Mediana empresa."
+                    ayuda="1–10: Micro | 11–50: Pequeña | 51–250: Mediana."
                     required
                   />
 
                   <CampoArchivo
                     id="doc_opinion_32d"
-                    label="Opinión del Cumplimiento de Obligaciones Fiscales 32-D (PDF POSITIVO del SAT) *"
+                    label="Opinión de Cumplimiento 32-D (PDF POSITIVO del SAT) *"
                     archivo={archivos.doc_opinion_32d}
                     onChange={manejarArchivo}
                     disabled={bloqueado}
-                    ayuda="Se verificará sentido POSITIVO, RFC y Código QR oficial del SAT."
                   />
 
                   <AlertaEstado alerta={alerta} />
@@ -1403,7 +1346,7 @@ export default function RegistroMipyme() {
                       disabled={cargando || bloqueado}
                     >
                       {cargando
-                        ? "Verificando 32-D..."
+                        ? "Verificando..."
                         : "Validar Paso 4 y Continuar →"}
                     </button>
                   </div>
@@ -1416,17 +1359,6 @@ export default function RegistroMipyme() {
                   onSubmit={finalizarRegistro}
                   className={styles.formulario}
                 >
-                  <div className={styles.resumenVerificacion}>
-                    <strong>
-                      ✓ Todas las validaciones oficiales fueron aprobadas
-                    </strong>
-                    <p>
-                      Empresa: {form.nombre_comercial} | RFC: {form.rfc} |
-                      Clasificación:{" "}
-                      <strong>{tamanoCalculado || "MiPyME"}</strong>
-                    </p>
-                  </div>
-
                   <CampoInput
                     label="Nombre de Usuario para Iniciar Sesión *"
                     name="usuario"
@@ -1440,7 +1372,7 @@ export default function RegistroMipyme() {
 
                   <div className={styles.filaDos}>
                     <CampoInput
-                      label="Contraseña (mínimo 8 caracteres) *"
+                      label="Contraseña (mínimo 8 car.) *"
                       name="contrasena"
                       type="password"
                       value={form.contrasena}

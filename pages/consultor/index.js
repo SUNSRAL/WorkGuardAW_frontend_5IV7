@@ -1,22 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import { apiFetch } from "../../utils/api.js";
-import {
-  Search,
-  Building2,
-  Users,
-  ArrowUpRight,
-  Filter,
-  User,
-  ShieldCheck,
-} from "lucide-react";
+import { Search, Filter, User } from "lucide-react";
 import RutaProtegida from "../../components/RutaProtegida";
 import Footer from "../../components/footerlinks";
+import TarjetaEmpresa from "../../components/tarjetaEmpresaVisPrev.js";
 import styles from "../../styles/IndexConsultor.module.css";
 
 export default function IndexConsultor() {
   const router = useRouter();
   const [empresas, setEmpresas] = useState([]);
+  const [catalogoGiros, setCatalogoGiros] = useState([]);
+  const [catalogoTamanos, setCatalogoTamanos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
@@ -25,12 +20,25 @@ export default function IndexConsultor() {
   const [filtroGiro, setFiltroGiro] = useState("TODOS");
   const [filtroTamano, setFiltroTamano] = useState("TODOS");
 
-  /* ── Cargar MiPyMEs aprobadas ── */
+  /* ── Cargar MiPyMEs aprobadas y catálogos desde la BD ── */
   useEffect(() => {
-    async function cargarEmpresas() {
+    async function cargarDatos() {
       try {
-        const datos = await apiFetch("/api/mipymes");
-        setEmpresas(Array.isArray(datos) ? datos : []);
+        const [datosEmpresas, datosCatalogos] = await Promise.all([
+          apiFetch("/api/mipymes"),
+          apiFetch("/api/mipymes/catalogos").catch(() => null),
+        ]);
+
+        setEmpresas(Array.isArray(datosEmpresas) ? datosEmpresas : []);
+
+        if (datosCatalogos) {
+          // Soporta tanto { giros: [...], tamanos: [...] } como los nombres directos de tabla
+          const girosBD = datosCatalogos.giros || datosCatalogos.catalogo_giro || [];
+          const tamanosBD = datosCatalogos.tamanos || datosCatalogos.catalogo_tamano || [];
+
+          setCatalogoGiros(Array.isArray(girosBD) ? girosBD : []);
+          setCatalogoTamanos(Array.isArray(tamanosBD) ? tamanosBD : []);
+        }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -38,27 +46,45 @@ export default function IndexConsultor() {
       }
     }
 
-    cargarEmpresas();
+    cargarDatos();
   }, []);
 
-  /* ── Extraer listas únicas para los selectores de filtro ── */
+  /* ── Opciones de los selectores (BD con respaldo de las empresas cargadas) ── */
   const opcionesGiro = useMemo(() => {
+    if (catalogoGiros.length > 0) {
+      return [
+        "TODOS",
+        ...catalogoGiros
+          .map((g) => (typeof g === "string" ? g : g.opcion_giro))
+          .filter(Boolean),
+      ];
+    }
+
     const setGiros = new Set();
     empresas.forEach((e) => {
       const g = e.existencia_fiscal?.catalogo_giro?.opcion_giro;
       if (g) setGiros.add(g);
     });
     return ["TODOS", ...Array.from(setGiros)];
-  }, [empresas]);
+  }, [catalogoGiros, empresas]);
 
   const opcionesTamano = useMemo(() => {
+    if (catalogoTamanos.length > 0) {
+      return [
+        "TODOS",
+        ...catalogoTamanos
+          .map((t) => (typeof t === "string" ? t : t.opcion_tamano_empresa))
+          .filter(Boolean),
+      ];
+    }
+
     const setTamanos = new Set();
     empresas.forEach((e) => {
       const t = e.catalogo_tamano?.opcion_tamano_empresa;
       if (t) setTamanos.add(t);
     });
     return ["TODOS", ...Array.from(setTamanos)];
-  }, [empresas]);
+  }, [catalogoTamanos, empresas]);
 
   /* ── Filtrar empresas en tiempo real ── */
   const empresasFiltradas = useMemo(() => {
@@ -183,103 +209,13 @@ export default function IndexConsultor() {
 
             {/* ── GRID DE TARJETAS DE MIPYMES ── */}
             <div className={styles.cardsGrid}>
-              {empresasFiltradas.map((emp) => {
-                const giro =
-                  emp.existencia_fiscal?.catalogo_giro?.opcion_giro ||
-                  "Giro general";
-                const tamano =
-                  emp.catalogo_tamano?.opcion_tamano_empresa || "MiPyME";
-                const portada =
-                  emp.fotos_mipyme?.[0]?.url_imagen ||
-                  emp.logo_url ||
-                  "/img/fondo.png";
-
-                return (
-                  <article
-                    key={emp.id_mipyme}
-                    className={styles.companyCard}
-                    onClick={() => router.push(`/mipyme/${emp.id_mipyme}`)}
-                  >
-                    {/* Imagen principal o logo de la empresa */}
-                    <div
-                      className={styles.cardImageSpace}
-                      style={{ position: "relative", overflow: "hidden" }}
-                    >
-                      <img
-                        src={portada}
-                        alt={emp.nombre_comercial}
-                        onError={(e) => {
-                          e.target.src = "/img/fondo.png";
-                        }}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
-                      <span
-                        style={{
-                          position: "absolute",
-                          top: "8px",
-                          right: "8px",
-                          background: "rgba(11, 22, 44, 0.88)",
-                          color: "#F3C66F",
-                          fontSize: "0.68rem",
-                          fontWeight: 700,
-                          padding: "3px 8px",
-                          borderRadius: "4px",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                        }}
-                      >
-                        <ShieldCheck size={12} /> Verificada
-                      </span>
-                    </div>
-
-                    <div className={styles.cardContent}>
-                      <span className={styles.giroTag}>{giro}</span>
-
-                      <h3 className={styles.companyName}>
-                        {emp.nombre_comercial}
-                      </h3>
-
-                      {emp.descripcion && (
-                        <p
-                          style={{
-                            margin: "0 0 10px 0",
-                            fontSize: "0.78rem",
-                            color: "#64748b",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {emp.descripcion}
-                        </p>
-                      )}
-
-                      <div className={styles.cardSpecs}>
-                        <span className={styles.specItem}>
-                          <Building2 size={13} /> {tamano}
-                        </span>
-                        <span className={styles.specDivider}>•</span>
-                        <span className={styles.specItem}>
-                          <Users size={13} /> {emp.numero_trabajadores ?? 0} trab.
-                        </span>
-                      </div>
-
-                      <div className={styles.cardFooter}>
-                        <span className={styles.verFichaLink}>
-                          Ver ficha completa <ArrowUpRight size={14} />
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {empresasFiltradas.map((emp) => (
+                <TarjetaEmpresa
+                  key={emp.id_mipyme}
+                  empresa={emp}
+                  onClick={() => router.push(`/mipyme/${emp.id_mipyme}`)}
+                />
+              ))}
             </div>
           </div>
         </main>
